@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Periodic Table — Element Cheatsheet Generator</title>
+<style>
+  :root{
+    --bg:#050505; --panel-bg:#0a0a0a; --gold:#e8c74a; --gold-dim:#8a7530;
+    --white:#f5f5f0; --gray:#9a9a95; --red:#e64545;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--white);font-family:'Helvetica Neue',Arial,sans-serif;padding:24px;}
+  .wrap{max-width:1180px;margin:0 auto;}
+  .toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+  .toolbar h1{font-size:22px;letter-spacing:1px;margin:0;flex:1;}
+  #search{background:#0a0a0a;border:1px solid var(--gold-dim);color:var(--white);padding:8px 12px;border-radius:4px;font-size:13px;width:220px;}
+  #search:focus{outline:none;border-color:var(--gold);}
+
+  .ptable{display:grid;grid-template-columns:repeat(18,1fr);grid-auto-rows:26px;gap:2px;margin-bottom:26px;}
+  .cell{
+    border-radius:3px;font-size:9px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:#0a0a0a;font-weight:700;border:1px solid rgba(0,0,0,.3);
+    transition:transform .08s;
+  }
+  .cell:hover{transform:scale(1.15);z-index:5;box-shadow:0 0 0 1px var(--gold);}
+  .cell.active{box-shadow:0 0 0 2px var(--white);}
+
+  .panel{border:1px solid var(--gold-dim);border-radius:4px;background:var(--panel-bg);padding:18px 20px;}
+  .panel h2{color:var(--gold);font-size:13px;letter-spacing:2px;font-weight:600;margin:0 0 14px 0;text-align:center;text-transform:uppercase;}
+  .sheet{display:grid;grid-template-columns:300px 1fr 300px;gap:18px;}
+  .header{grid-column:1/-1;text-align:center;padding:6px 0 4px 0;}
+  .header h1{font-size:46px;letter-spacing:3px;margin:0;font-weight:800;}
+  .header .sub{color:var(--gold);letter-spacing:4px;font-size:13px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:14px;}
+  .header .sub::before,.header .sub::after{content:"";width:60px;height:1px;background:var(--gold-dim);}
+  .header .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
+  .row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;}
+  .row .label{color:var(--gray);} .row .val{color:var(--white);font-weight:600;} .row .val.gold{color:var(--gold);}
+  .divider{height:1px;background:var(--gold-dim);margin:10px 0;opacity:.5;}
+  .diagram-col{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;width:100%;margin-top:6px;}
+  .legend .item{text-align:center;font-size:11px;}
+  .legend .dotc{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle;}
+  .legend .name{font-weight:700;font-size:11.5px;} .legend .sp{color:var(--gray);}
+  .valence-num{font-size:60px;color:#e647d8;text-align:center;margin:6px 0;font-weight:800;}
+  .valence-line{height:1px;background:var(--gold-dim);width:60%;margin:0 auto 14px auto;}
+  .valence-txt{text-align:center;font-size:13px;color:var(--gray);line-height:1.6;}
+  .nucleus-col{display:flex;flex-direction:column;align-items:center;}
+  .nucleus-stat{font-size:14px;margin:4px 0;} .nucleus-stat b{color:var(--red);} .nucleus-stat.n b{color:var(--gray);}
+  .nucleus-note{color:var(--gray);font-size:11px;text-align:center;margin-top:8px;}
+  .dist-nums{display:flex;justify-content:center;align-items:baseline;gap:10px;font-size:30px;font-weight:700;margin-bottom:6px;flex-wrap:wrap;}
+  .dist-nums span.sep{color:var(--gold-dim);font-size:22px;}
+  .dist-labels{display:flex;justify-content:center;gap:6px;font-size:10px;color:var(--gray);margin-bottom:10px;flex-wrap:wrap;}
+  .dist-labels span{width:56px;text-align:center;}
+  .dist-total{text-align:center;border-top:1px solid var(--gold-dim);padding-top:10px;font-size:14px;color:var(--gray);}
+  .orbitals{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;}
+  .orb-group{text-align:center;} .orb-boxes{display:flex;gap:2px;}
+  .box{width:24px;height:24px;border:1px solid var(--gold-dim);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold);}
+  .orb-label{font-size:9.5px;color:var(--gray);margin-top:4px;}
+  .config-line{text-align:center;font-size:12.5px;color:var(--gold);margin:10px 0 8px 0;word-break:break-word;}
+  .config-txt{font-size:11px;color:var(--gray);line-height:1.7;}
+  .q-line{font-size:12px;margin:6px 0;color:var(--gray);} .q-line b{color:var(--white);}
+  .q-sub{font-size:11.5px;color:var(--gray);margin:2px 0 2px 10px;} .q-sub b{color:var(--white);}
+  .ad-row{display:flex;align-items:center;gap:12px;margin:12px 0;}
+  .ad-icon{width:34px;height:34px;border:1px solid var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:13px;flex:0 0 auto;}
+  .ad-text .l1{font-size:12px;color:var(--gray);} .ad-text .l2{font-size:15px;color:var(--gold);font-weight:700;}
+  .bottom-row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .bms-flex{display:flex;gap:18px;align-items:center;}
+  .bms-list{font-size:12px;color:var(--gray);line-height:2;}
+  .bms-list .dotc{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;}
+  .bms-note{font-size:11px;color:var(--gray);margin-top:10px;border-top:1px solid var(--gold-dim);padding-top:8px;}
+  .spectral-desc{font-size:12px;color:var(--gray);margin-bottom:14px;}
+  @media(max-width:900px){.sheet{grid-template-columns:1fr;} .bottom-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <h1>PERIODIC TABLE — ELEMENT CHEATSHEET</h1>
+    <input id="search" placeholder="Search element or symbol…" />
+  </div>
+  <div class="ptable" id="ptable"></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script id="elementData" type="application/json">[{"n":1,"s":"H","nm":"Hydrogen","m":1.008,"cat":"diatomic nonmetal","g":1,"p":1,"b":"s","sh":[1],"ec":"1s1","ecs":"1s1","ea":72.769,"en":2.2,"ie":1312,"dens":0.08988,"ph":"Gas","melt":13.99,"boil":20.271,"x":1,"y":1,"hex":"ffffff"},{"n":2,"s":"He","nm":"Helium","m":4.003,"cat":"noble gas","g":18,"p":1,"b":"s","sh":[2],"ec":"1s2","ecs":"1s2","ea":-48,"en":null,"ie":2372.3,"dens":0.1786,"ph":"Gas","melt":0.95,"boil":4.222,"x":18,"y":1,"hex":"d9ffff"},{"n":3,"s":"Li","nm":"Lithium","m":6.94,"cat":"alkali metal","g":1,"p":2,"b":"s","sh":[2,1],"ec":"1s2 2s1","ecs":"[He] 2s1","ea":59.6326,"en":0.98,"ie":520.2,"dens":0.534,"ph":"Solid","melt":453.65,"boil":1603,"x":1,"y":2,"hex":"cc80ff"},{"n":4,"s":"Be","nm":"Beryllium","m":9.012,"cat":"alkaline earth metal","g":2,"p":2,"b":"s","sh":[2,2],"ec":"1s2 2s2","ecs":"[He] 2s2","ea":-48,"en":1.57,"ie":899.5,"dens":1.85,"ph":"Solid","melt":1560,"boil":2742,"x":2,"y":2,"hex":"c2ff00"},{"n":5,"s":"B","nm":"Boron","m":10.81,"cat":"metalloid","g":13,"p":2,"b":"p","sh":[2,3],"ec":"1s2 2s2 2p1","ecs":"[He] 2s2 2p1","ea":26.989,"en":2.04,"ie":800.6,"dens":2.08,"ph":"Solid","melt":2349,"boil":4200,"x":13,"y":2,"hex":"ffb5b5"},{"n":6,"s":"C","nm":"Carbon","m":12.011,"cat":"polyatomic nonmetal","g":14,"p":2,"b":"p","sh":[2,4],"ec":"1s2 2s2 2p2","ecs":"[He] 2s2 2p2","ea":121.7763,"en":2.55,"ie":1086.5,"dens":1.821,"ph":"Solid","melt":null,"boil":null,"x":14,"y":2,"hex":"909090"},{"n":7,"s":"N","nm":"Nitrogen","m":14.007,"cat":"diatomic nonmetal","g":15,"p":2,"b":"p","sh":[2,5],"ec":"1s2 2s2 2p3","ecs":"[He] 2s2 2p3","ea":-6.8,"en":3.04,"ie":1402.3,"dens":1.251,"ph":"Gas","melt":63.15,"boil":77.355,"x":15,"y":2,"hex":"3050f8"},{"n":8,"s":"O","nm":"Oxygen","m":15.999,"cat":"diatomic nonmetal","g":16,"p":2,"b":"p","sh":[2,6],"ec":"1s2 2s2 2p4","ecs":"[He] 2s2 2p4","ea":140.976,"en":3.44,"ie":1313.9,"dens":1.429,"ph":"Gas","melt":54.36,"boil":90.188,"x":16,"y":2,"hex":"ff0d0d"},{"n":9,"s":"F","nm":"Fluorine","m":18.998,"cat":"diatomic nonmetal","g":17,"p":2,"b":"p","sh":[2,7],"ec":"1s2 2s2 2p5","ecs":"[He] 2s2 2p5","ea":328.1649,"en":3.98,"ie":1681,"dens":1.696,"ph":"Gas","melt":53.48,"boil":85.03,"x":17,"y":2,"hex":"90e050"},{"n":10,"s":"Ne","nm":"Neon","m":20.18,"cat":"noble gas","g":18,"p":2,"b":"p","sh":[2,8],"ec":"1s2 2s2 2p6","ecs":"[He] 2s2 2p6","ea":-116,"en":null,"ie":2080.7,"dens":0.9002,"ph":"Gas","melt":24.56,"boil":27.104,"x":18,"y":2,"hex":"b3e3f5"},{"n":11,"s":"Na","nm":"Sodium","m":22.99,"cat":"alkali metal","g":1,"p":3,"b":"s","sh":[2,8,1],"ec":"1s2 2s2 2p6 3s1","ecs":"[Ne] 3s1","ea":52.867,"en":0.93,"ie":495.8,"dens":0.968,"ph":"Solid","melt":370.944,"boil":1156.09,"x":1,"y":3,"hex":"ab5cf2"},{"n":12,"s":"Mg","nm":"Magnesium","m":24.305,"cat":"alkaline earth metal","g":2,"p":3,"b":"s","sh":[2,8,2],"ec":"1s2 2s2 2p6 3s2","ecs":"[Ne] 3s2","ea":-40,"en":1.31,"ie":737.7,"dens":1.738,"ph":"Solid","melt":923,"boil":1363,"x":2,"y":3,"hex":"8aff00"},{"n":13,"s":"Al","nm":"Aluminium","m":26.982,"cat":"post-transition metal","g":13,"p":3,"b":"p","sh":[2,8,3],"ec":"1s2 2s2 2p6 3s2 3p1","ecs":"[Ne] 3s2 3p1","ea":41.762,"en":1.61,"ie":577.5,"dens":2.7,"ph":"Solid","melt":933.47,"boil":2743,"x":13,"y":3,"hex":"bfa6a6"},{"n":14,"s":"Si","nm":"Silicon","m":28.085,"cat":"metalloid","g":14,"p":3,"b":"p","sh":[2,8,4],"ec":"1s2 2s2 2p6 3s2 3p2","ecs":"[Ne] 3s2 3p2","ea":134.0684,"en":1.9,"ie":786.5,"dens":2.329,"ph":"Solid","melt":1687,"boil":3538,"x":14,"y":3,"hex":"f0c8a0"},{"n":15,"s":"P","nm":"Phosphorus","m":30.974,"cat":"polyatomic nonmetal","g":15,"p":3,"b":"p","sh":[2,8,5],"ec":"1s2 2s2 2p6 3s2 3p3","ecs":"[Ne] 3s2 3p3","ea":72.037,"en":2.19,"ie":1011.8,"dens":1.823,"ph":"Solid","melt":null,"boil":null,"x":15,"y":3,"hex":"ff8000"},{"n":16,"s":"S","nm":"Sulfur","m":32.06,"cat":"polyatomic nonmetal","g":16,"p":3,"b":"p","sh":[2,8,6],"ec":"1s2 2s2 2p6 3s2 3p4","ecs":"[Ne] 3s2 3p4","ea":200.4101,"en":2.58,"ie":999.6,"dens":2.07,"ph":"Solid","melt":388.36,"boil":717.8,"x":16,"y":3,"hex":"ffff30"},{"n":17,"s":"Cl","nm":"Chlorine","m":35.45,"cat":"diatomic nonmetal","g":17,"p":3,"b":"p","sh":[2,8,7],"ec":"1s2 2s2 2p6 3s2 3p5","ecs":"[Ne] 3s2 3p5","ea":348.575,"en":3.16,"ie":1251.2,"dens":3.2,"ph":"Gas","melt":171.6,"boil":239.11,"x":17,"y":3,"hex":"1ff01f"},{"n":18,"s":"Ar","nm":"Argon","m":39.948,"cat":"noble gas","g":18,"p":3,"b":"p","sh":[2,8,8],"ec":"1s2 2s2 2p6 3s2 3p6","ecs":"[Ne] 3s2 3p6","ea":-96,"en":null,"ie":1520.6,"dens":1.784,"ph":"Gas","melt":83.81,"boil":87.302,"x":18,"y":3,"hex":"80d1e3"},{"n":19,"s":"K","nm":"Potassium","m":39.098,"cat":"alkali metal","g":1,"p":4,"b":"s","sh":[2,8,8,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s1","ecs":"[Ar] 4s1","ea":48.383,"en":0.82,"ie":418.8,"dens":0.862,"ph":"Solid","melt":336.7,"boil":1032,"x":1,"y":4,"hex":"8f40d4"},{"n":20,"s":"Ca","nm":"Calcium","m":40.078,"cat":"alkaline earth metal","g":2,"p":4,"b":"s","sh":[2,8,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2","ecs":"[Ar] 4s2","ea":2.37,"en":1,"ie":589.8,"dens":1.55,"ph":"Solid","melt":1115,"boil":1757,"x":2,"y":4,"hex":"3dff00"},{"n":21,"s":"Sc","nm":"Scandium","m":44.956,"cat":"transition metal","g":3,"p":4,"b":"d","sh":[2,8,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d1","ecs":"[Ar] 3d1 4s2","ea":18,"en":1.36,"ie":633.1,"dens":2.985,"ph":"Solid","melt":1814,"boil":3109,"x":3,"y":4,"hex":"e6e6e6"},{"n":22,"s":"Ti","nm":"Titanium","m":47.867,"cat":"transition metal","g":4,"p":4,"b":"d","sh":[2,8,10,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d2","ecs":"[Ar] 3d2 4s2","ea":7.289,"en":1.54,"ie":658.8,"dens":4.506,"ph":"Solid","melt":1941,"boil":3560,"x":4,"y":4,"hex":"bfc2c7"},{"n":23,"s":"V","nm":"Vanadium","m":50.942,"cat":"transition metal","g":5,"p":4,"b":"d","sh":[2,8,11,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d3","ecs":"[Ar] 3d3 4s2","ea":50.911,"en":1.63,"ie":650.9,"dens":6,"ph":"Solid","melt":2183,"boil":3680,"x":5,"y":4,"hex":"a6a6ab"},{"n":24,"s":"Cr","nm":"Chromium","m":51.996,"cat":"transition metal","g":6,"p":4,"b":"d","sh":[2,8,13,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s1 3d5","ecs":"[Ar] 3d5 4s1","ea":65.21,"en":1.66,"ie":652.9,"dens":7.19,"ph":"Solid","melt":2180,"boil":2944,"x":6,"y":4,"hex":"8a99c7"},{"n":25,"s":"Mn","nm":"Manganese","m":54.938,"cat":"transition metal","g":7,"p":4,"b":"d","sh":[2,8,13,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d5","ecs":"[Ar] 3d5 4s2","ea":-50,"en":1.55,"ie":717.3,"dens":7.21,"ph":"Solid","melt":1519,"boil":2334,"x":7,"y":4,"hex":"9c7ac7"},{"n":26,"s":"Fe","nm":"Iron","m":55.845,"cat":"transition metal","g":8,"p":4,"b":"d","sh":[2,8,14,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d6","ecs":"[Ar] 3d6 4s2","ea":14.785,"en":1.83,"ie":762.5,"dens":7.874,"ph":"Solid","melt":1811,"boil":3134,"x":8,"y":4,"hex":"e06633"},{"n":27,"s":"Co","nm":"Cobalt","m":58.933,"cat":"transition metal","g":9,"p":4,"b":"d","sh":[2,8,15,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d7","ecs":"[Ar] 3d7 4s2","ea":63.898,"en":1.88,"ie":760.4,"dens":8.9,"ph":"Solid","melt":1768,"boil":3200,"x":9,"y":4,"hex":"f090a0"},{"n":28,"s":"Ni","nm":"Nickel","m":58.693,"cat":"transition metal","g":10,"p":4,"b":"d","sh":[2,8,16,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d8","ecs":"[Ar] 3d8 4s2","ea":111.65,"en":1.91,"ie":737.1,"dens":8.908,"ph":"Solid","melt":1728,"boil":3003,"x":10,"y":4,"hex":"50d050"},{"n":29,"s":"Cu","nm":"Copper","m":63.546,"cat":"transition metal","g":11,"p":4,"b":"d","sh":[2,8,18,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s1 3d10","ecs":"[Ar] 3d10 4s1","ea":119.235,"en":1.9,"ie":745.5,"dens":8.96,"ph":"Solid","melt":1357.77,"boil":2835,"x":11,"y":4,"hex":"c88033"},{"n":30,"s":"Zn","nm":"Zinc","m":65.382,"cat":"transition metal","g":12,"p":4,"b":"d","sh":[2,8,18,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10","ecs":"[Ar] 3d10 4s2","ea":-58,"en":1.65,"ie":906.4,"dens":7.14,"ph":"Solid","melt":692.68,"boil":1180,"x":12,"y":4,"hex":"7d80b0"},{"n":31,"s":"Ga","nm":"Gallium","m":69.723,"cat":"post-transition metal","g":13,"p":4,"b":"p","sh":[2,8,18,3],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p1","ecs":"[Ar] 3d10 4s2 4p1","ea":41,"en":1.81,"ie":578.8,"dens":5.91,"ph":"Solid","melt":302.9146,"boil":2673,"x":13,"y":4,"hex":"c28f8f"},{"n":32,"s":"Ge","nm":"Germanium","m":72.631,"cat":"metalloid","g":14,"p":4,"b":"p","sh":[2,8,18,4],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p2","ecs":"[Ar] 3d10 4s2 4p2","ea":118.9352,"en":2.01,"ie":762,"dens":5.323,"ph":"Solid","melt":1211.4,"boil":3106,"x":14,"y":4,"hex":"668f8f"},{"n":33,"s":"As","nm":"Arsenic","m":74.922,"cat":"metalloid","g":15,"p":4,"b":"p","sh":[2,8,18,5],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p3","ecs":"[Ar] 3d10 4s2 4p3","ea":77.65,"en":2.18,"ie":947,"dens":5.727,"ph":"Solid","melt":null,"boil":null,"x":15,"y":4,"hex":"bd80e3"},{"n":34,"s":"Se","nm":"Selenium","m":78.972,"cat":"polyatomic nonmetal","g":16,"p":4,"b":"p","sh":[2,8,18,6],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p4","ecs":"[Ar] 3d10 4s2 4p4","ea":194.9587,"en":2.55,"ie":941,"dens":4.81,"ph":"Solid","melt":494,"boil":958,"x":16,"y":4,"hex":"ffa100"},{"n":35,"s":"Br","nm":"Bromine","m":79.904,"cat":"diatomic nonmetal","g":17,"p":4,"b":"p","sh":[2,8,18,7],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p5","ecs":"[Ar] 3d10 4s2 4p5","ea":324.537,"en":2.96,"ie":1139.9,"dens":3.1028,"ph":"Liquid","melt":265.8,"boil":332,"x":17,"y":4,"hex":"a62929"},{"n":36,"s":"Kr","nm":"Krypton","m":83.798,"cat":"noble gas","g":18,"p":4,"b":"p","sh":[2,8,18,8],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6","ecs":"[Ar] 3d10 4s2 4p6","ea":-96,"en":3,"ie":1350.8,"dens":3.749,"ph":"Gas","melt":115.78,"boil":119.93,"x":18,"y":4,"hex":"5cb8d1"},{"n":37,"s":"Rb","nm":"Rubidium","m":85.468,"cat":"alkali metal","g":1,"p":5,"b":"s","sh":[2,8,18,8,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1","ecs":"[Kr] 5s1","ea":46.884,"en":0.82,"ie":403,"dens":1.532,"ph":"Solid","melt":312.45,"boil":961,"x":1,"y":5,"hex":"702eb0"},{"n":38,"s":"Sr","nm":"Strontium","m":87.621,"cat":"alkaline earth metal","g":2,"p":5,"b":"s","sh":[2,8,18,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2","ecs":"[Kr] 5s2","ea":5.023,"en":0.95,"ie":549.5,"dens":2.64,"ph":"Solid","melt":1050,"boil":1650,"x":2,"y":5,"hex":"00ff00"},{"n":39,"s":"Y","nm":"Yttrium","m":88.906,"cat":"transition metal","g":3,"p":5,"b":"d","sh":[2,8,18,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d1","ecs":"[Kr] 4d1 5s2","ea":29.6,"en":1.22,"ie":600,"dens":4.472,"ph":"Solid","melt":1799,"boil":3203,"x":3,"y":5,"hex":"94ffff"},{"n":40,"s":"Zr","nm":"Zirconium","m":91.224,"cat":"transition metal","g":4,"p":5,"b":"d","sh":[2,8,18,10,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d2","ecs":"[Kr] 4d2 5s2","ea":41.806,"en":1.33,"ie":640.1,"dens":6.52,"ph":"Solid","melt":2128,"boil":4650,"x":4,"y":5,"hex":"94e0e0"},{"n":41,"s":"Nb","nm":"Niobium","m":92.906,"cat":"transition metal","g":5,"p":5,"b":"d","sh":[2,8,18,12,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d4","ecs":"[Kr] 4d4 5s1","ea":88.516,"en":1.6,"ie":652.1,"dens":8.57,"ph":"Solid","melt":2750,"boil":5017,"x":5,"y":5,"hex":"73c2c9"},{"n":42,"s":"Mo","nm":"Molybdenum","m":95.951,"cat":"transition metal","g":6,"p":5,"b":"d","sh":[2,8,18,13,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d5","ecs":"[Kr] 4d5 5s1","ea":72.1,"en":2.16,"ie":684.3,"dens":10.28,"ph":"Solid","melt":2896,"boil":4912,"x":6,"y":5,"hex":"54b5b5"},{"n":43,"s":"Tc","nm":"Technetium","m":98,"cat":"transition metal","g":7,"p":5,"b":"d","sh":[2,8,18,13,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d5","ecs":"[Kr] 4d5 5s2","ea":53,"en":1.9,"ie":702,"dens":11,"ph":"Solid","melt":2430,"boil":4538,"x":7,"y":5,"hex":"3b9e9e"},{"n":44,"s":"Ru","nm":"Ruthenium","m":101.072,"cat":"transition metal","g":8,"p":5,"b":"d","sh":[2,8,18,15,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d7","ecs":"[Kr] 4d7 5s1","ea":100.96,"en":2.2,"ie":710.2,"dens":12.45,"ph":"Solid","melt":2607,"boil":4423,"x":8,"y":5,"hex":"248f8f"},{"n":45,"s":"Rh","nm":"Rhodium","m":102.906,"cat":"transition metal","g":9,"p":5,"b":"d","sh":[2,8,18,16,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d8","ecs":"[Kr] 4d8 5s1","ea":110.27,"en":2.28,"ie":719.7,"dens":12.41,"ph":"Solid","melt":2237,"boil":3968,"x":9,"y":5,"hex":"0a7d8c"},{"n":46,"s":"Pd","nm":"Palladium","m":106.421,"cat":"transition metal","g":10,"p":5,"b":"d","sh":[2,8,18,18],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 4d10","ecs":"[Kr] 4d10","ea":54.24,"en":2.2,"ie":804.4,"dens":12.023,"ph":"Solid","melt":1828.05,"boil":3236,"x":10,"y":5,"hex":"006985"},{"n":47,"s":"Ag","nm":"Silver","m":107.868,"cat":"transition metal","g":11,"p":5,"b":"d","sh":[2,8,18,18,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d10","ecs":"[Kr] 4d10 5s1","ea":125.862,"en":1.93,"ie":731,"dens":10.49,"ph":"Solid","melt":1234.93,"boil":2435,"x":11,"y":5,"hex":"c0c0c0"},{"n":48,"s":"Cd","nm":"Cadmium","m":112.414,"cat":"transition metal","g":12,"p":5,"b":"d","sh":[2,8,18,18,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10","ecs":"[Kr] 4d10 5s2","ea":-68,"en":1.69,"ie":867.8,"dens":8.65,"ph":"Solid","melt":594.22,"boil":1040,"x":12,"y":5,"hex":"ffd98f"},{"n":49,"s":"In","nm":"Indium","m":114.818,"cat":"post-transition metal","g":13,"p":5,"b":"p","sh":[2,8,18,18,3],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p1","ecs":"[Kr] 4d10 5s2 5p1","ea":37.043,"en":1.78,"ie":558.3,"dens":7.31,"ph":"Solid","melt":429.7485,"boil":2345,"x":13,"y":5,"hex":"a67573"},{"n":50,"s":"Sn","nm":"Tin","m":118.711,"cat":"post-transition metal","g":14,"p":5,"b":"p","sh":[2,8,18,18,4],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p2","ecs":"[Kr] 4d10 5s2 5p2","ea":107.2984,"en":1.96,"ie":708.6,"dens":7.365,"ph":"Solid","melt":505.08,"boil":2875,"x":14,"y":5,"hex":"668080"},{"n":51,"s":"Sb","nm":"Antimony","m":121.76,"cat":"metalloid","g":15,"p":5,"b":"p","sh":[2,8,18,18,5],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p3","ecs":"[Kr] 4d10 5s2 5p3","ea":101.059,"en":2.05,"ie":834,"dens":6.697,"ph":"Solid","melt":903.78,"boil":1908,"x":15,"y":5,"hex":"9e63b5"},{"n":52,"s":"Te","nm":"Tellurium","m":127.603,"cat":"metalloid","g":16,"p":5,"b":"p","sh":[2,8,18,18,6],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p4","ecs":"[Kr] 4d10 5s2 5p4","ea":190.161,"en":2.1,"ie":869.3,"dens":6.24,"ph":"Solid","melt":722.66,"boil":1261,"x":16,"y":5,"hex":"d47a00"},{"n":53,"s":"I","nm":"Iodine","m":126.904,"cat":"diatomic nonmetal","g":17,"p":5,"b":"p","sh":[2,8,18,18,7],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p5","ecs":"[Kr] 4d10 5s2 5p5","ea":295.1531,"en":2.66,"ie":1008.4,"dens":4.933,"ph":"Solid","melt":386.85,"boil":457.4,"x":17,"y":5,"hex":"940094"},{"n":54,"s":"Xe","nm":"Xenon","m":131.294,"cat":"noble gas","g":18,"p":5,"b":"p","sh":[2,8,18,18,8],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6","ecs":"[Kr] 4d10 5s2 5p6","ea":-77,"en":2.6,"ie":1170.4,"dens":5.894,"ph":"Gas","melt":161.4,"boil":165.051,"x":18,"y":5,"hex":"429eb0"},{"n":55,"s":"Cs","nm":"Cesium","m":132.905,"cat":"alkali metal","g":1,"p":6,"b":"s","sh":[2,8,18,18,8,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s1","ecs":"[Xe] 6s1","ea":45.505,"en":0.79,"ie":375.7,"dens":1.93,"ph":"Solid","melt":301.7,"boil":944,"x":1,"y":6,"hex":"57178f"},{"n":56,"s":"Ba","nm":"Barium","m":137.328,"cat":"alkaline earth metal","g":2,"p":6,"b":"s","sh":[2,8,18,18,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2","ecs":"[Xe] 6s2","ea":13.954,"en":0.89,"ie":502.9,"dens":3.51,"ph":"Solid","melt":1000,"boil":2118,"x":2,"y":6,"hex":"00c900"},{"n":57,"s":"La","nm":"Lanthanum","m":138.905,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,18,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 5d1","ecs":"[Xe] 5d16s2","ea":53,"en":1.1,"ie":538.1,"dens":6.162,"ph":"Solid","melt":1193,"boil":3737,"x":3,"y":9,"hex":"70d4ff"},{"n":58,"s":"Ce","nm":"Cerium","m":140.116,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,19,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 5d1 4f1","ecs":"[Xe] 4f1 5d1 6s2","ea":55,"en":1.12,"ie":534.4,"dens":6.77,"ph":"Solid","melt":1068,"boil":3716,"x":4,"y":9,"hex":"ffffc7"},{"n":59,"s":"Pr","nm":"Praseodymium","m":140.908,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,21,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f3","ecs":"[Xe] 4f3 6s2","ea":93,"en":1.13,"ie":527,"dens":6.77,"ph":"Solid","melt":1208,"boil":3403,"x":5,"y":9,"hex":"d9ffc7"},{"n":60,"s":"Nd","nm":"Neodymium","m":144.242,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,22,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f4","ecs":"[Xe] 4f4 6s2","ea":184.87,"en":1.14,"ie":533.1,"dens":7.01,"ph":"Solid","melt":1297,"boil":3347,"x":6,"y":9,"hex":"c7ffc7"},{"n":61,"s":"Pm","nm":"Promethium","m":145,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,23,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f5","ecs":"[Xe] 4f5 6s2","ea":12.45,"en":1.13,"ie":540,"dens":7.26,"ph":"Solid","melt":1315,"boil":3273,"x":7,"y":9,"hex":"a3ffc7"},{"n":62,"s":"Sm","nm":"Samarium","m":150.362,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,24,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f6","ecs":"[Xe] 4f6 6s2","ea":15.63,"en":1.17,"ie":544.5,"dens":7.52,"ph":"Solid","melt":1345,"boil":2173,"x":8,"y":9,"hex":"8fffc7"},{"n":63,"s":"Eu","nm":"Europium","m":151.964,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,25,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f7","ecs":"[Xe] 4f7 6s2","ea":11.2,"en":1.2,"ie":547.1,"dens":5.264,"ph":"Solid","melt":1099,"boil":1802,"x":9,"y":9,"hex":"61ffc7"},{"n":64,"s":"Gd","nm":"Gadolinium","m":157.253,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,25,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f7 5d1","ecs":"[Xe] 4f7 5d1 6s2","ea":13.22,"en":1.2,"ie":593.4,"dens":7.9,"ph":"Solid","melt":1585,"boil":3273,"x":10,"y":9,"hex":"45ffc7"},{"n":65,"s":"Tb","nm":"Terbium","m":158.925,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,27,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f9","ecs":"[Xe] 4f9 6s2","ea":112.4,"en":1.1,"ie":565.8,"dens":8.23,"ph":"Solid","melt":1629,"boil":3396,"x":11,"y":9,"hex":"30ffc7"},{"n":66,"s":"Dy","nm":"Dysprosium","m":162.5,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,28,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f10","ecs":"[Xe] 4f10 6s2","ea":33.96,"en":1.22,"ie":573,"dens":8.54,"ph":"Solid","melt":1680,"boil":2840,"x":12,"y":9,"hex":"1fffc7"},{"n":67,"s":"Ho","nm":"Holmium","m":164.93,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,29,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f11","ecs":"[Xe] 4f11 6s2","ea":32.61,"en":1.23,"ie":581,"dens":8.79,"ph":"Solid","melt":1734,"boil":2873,"x":13,"y":9,"hex":"00ff9c"},{"n":68,"s":"Er","nm":"Erbium","m":167.259,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,30,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f12","ecs":"[Xe] 4f12 6s2","ea":30.1,"en":1.24,"ie":589.3,"dens":9.066,"ph":"Solid","melt":1802,"boil":3141,"x":14,"y":9,"hex":"00e675"},{"n":69,"s":"Tm","nm":"Thulium","m":168.934,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,31,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f13","ecs":"[Xe] 4f13 6s2","ea":99,"en":1.25,"ie":596.7,"dens":9.32,"ph":"Solid","melt":1818,"boil":2223,"x":15,"y":9,"hex":"00d452"},{"n":70,"s":"Yb","nm":"Ytterbium","m":173.045,"cat":"lanthanide","g":3,"p":6,"b":"f","sh":[2,8,18,32,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14","ecs":"[Xe] 4f14 6s2","ea":-1.93,"en":1.1,"ie":603.4,"dens":6.9,"ph":"Solid","melt":1097,"boil":1469,"x":16,"y":9,"hex":"00bf38"},{"n":71,"s":"Lu","nm":"Lutetium","m":174.967,"cat":"lanthanide","g":3,"p":6,"b":"d","sh":[2,8,18,32,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d1","ecs":"[Xe] 4f14 5d1 6s2","ea":33.4,"en":1.27,"ie":523.5,"dens":9.841,"ph":"Solid","melt":1925,"boil":3675,"x":17,"y":9,"hex":"00ab24"},{"n":72,"s":"Hf","nm":"Hafnium","m":178.492,"cat":"transition metal","g":4,"p":6,"b":"d","sh":[2,8,18,32,10,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d2","ecs":"[Xe] 4f14 5d2 6s2","ea":17.18,"en":1.3,"ie":658.5,"dens":13.31,"ph":"Solid","melt":2506,"boil":4876,"x":4,"y":6,"hex":"4dc2ff"},{"n":73,"s":"Ta","nm":"Tantalum","m":180.948,"cat":"transition metal","g":5,"p":6,"b":"d","sh":[2,8,18,32,11,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d3","ecs":"[Xe] 4f14 5d3 6s2","ea":31,"en":1.5,"ie":761,"dens":16.69,"ph":"Solid","melt":3290,"boil":5731,"x":5,"y":6,"hex":"4da6ff"},{"n":74,"s":"W","nm":"Tungsten","m":183.841,"cat":"transition metal","g":6,"p":6,"b":"d","sh":[2,8,18,32,12,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d4","ecs":"[Xe] 4f14 5d4 6s2","ea":78.76,"en":2.36,"ie":770,"dens":19.25,"ph":"Solid","melt":3695,"boil":6203,"x":6,"y":6,"hex":"2194d6"},{"n":75,"s":"Re","nm":"Rhenium","m":186.207,"cat":"transition metal","g":7,"p":6,"b":"d","sh":[2,8,18,32,13,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d5","ecs":"[Xe] 4f14 5d5 6s2","ea":5.8273,"en":1.9,"ie":760,"dens":21.02,"ph":"Solid","melt":3459,"boil":5869,"x":7,"y":6,"hex":"267dab"},{"n":76,"s":"Os","nm":"Osmium","m":190.233,"cat":"transition metal","g":8,"p":6,"b":"d","sh":[2,8,18,32,14,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d6","ecs":"[Xe] 4f14 5d6 6s2","ea":103.99,"en":2.2,"ie":840,"dens":22.59,"ph":"Solid","melt":3306,"boil":5285,"x":8,"y":6,"hex":"266696"},{"n":77,"s":"Ir","nm":"Iridium","m":192.217,"cat":"transition metal","g":9,"p":6,"b":"d","sh":[2,8,18,32,15,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d7","ecs":"[Xe] 4f14 5d7 6s2","ea":150.94,"en":2.2,"ie":880,"dens":22.56,"ph":"Solid","melt":2719,"boil":4403,"x":9,"y":6,"hex":"175487"},{"n":78,"s":"Pt","nm":"Platinum","m":195.085,"cat":"transition metal","g":10,"p":6,"b":"d","sh":[2,8,18,32,17,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s1 4f14 5d9","ecs":"[Xe] 4f14 5d9 6s1","ea":205.041,"en":2.28,"ie":870,"dens":21.45,"ph":"Solid","melt":2041.4,"boil":4098,"x":10,"y":6,"hex":"d0d0e0"},{"n":79,"s":"Au","nm":"Gold","m":196.967,"cat":"transition metal","g":11,"p":6,"b":"d","sh":[2,8,18,32,18,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s1 4f14 5d10","ecs":"[Xe] 4f14 5d10 6s1","ea":222.747,"en":2.54,"ie":890.1,"dens":19.3,"ph":"Solid","melt":1337.33,"boil":3243,"x":11,"y":6,"hex":"ffd123"},{"n":80,"s":"Hg","nm":"Mercury","m":200.592,"cat":"transition metal","g":12,"p":6,"b":"d","sh":[2,8,18,32,18,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10","ecs":"[Xe] 4f14 5d10 6s2","ea":-48,"en":2,"ie":1007.1,"dens":13.534,"ph":"Liquid","melt":234.321,"boil":629.88,"x":12,"y":6,"hex":"b8b8d0"},{"n":81,"s":"Tl","nm":"Thallium","m":204.38,"cat":"post-transition metal","g":13,"p":6,"b":"p","sh":[2,8,18,32,18,3],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p1","ecs":"[Xe] 4f14 5d10 6s2 6p1","ea":36.4,"en":1.62,"ie":589.4,"dens":11.85,"ph":"Solid","melt":577,"boil":1746,"x":13,"y":6,"hex":"a6544d"},{"n":82,"s":"Pb","nm":"Lead","m":207.21,"cat":"post-transition metal","g":14,"p":6,"b":"p","sh":[2,8,18,32,18,4],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p2","ecs":"[Xe] 4f14 5d10 6s2 6p2","ea":34.4204,"en":1.87,"ie":715.6,"dens":11.34,"ph":"Solid","melt":600.61,"boil":2022,"x":14,"y":6,"hex":"575961"},{"n":83,"s":"Bi","nm":"Bismuth","m":208.98,"cat":"post-transition metal","g":15,"p":6,"b":"p","sh":[2,8,18,32,18,5],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p3","ecs":"[Xe] 4f14 5d10 6s2 6p3","ea":90.924,"en":2.02,"ie":703,"dens":9.78,"ph":"Solid","melt":544.7,"boil":1837,"x":15,"y":6,"hex":"9e4fb5"},{"n":84,"s":"Po","nm":"Polonium","m":209,"cat":"post-transition metal","g":16,"p":6,"b":"p","sh":[2,8,18,32,18,6],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p4","ecs":"[Xe] 4f14 5d10 6s2 6p4","ea":136,"en":2,"ie":812.1,"dens":9.196,"ph":"Solid","melt":527,"boil":1235,"x":16,"y":6,"hex":"ab5c00"},{"n":85,"s":"At","nm":"Astatine","m":210,"cat":"metalloid","g":17,"p":6,"b":"p","sh":[2,8,18,32,18,7],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p5","ecs":"[Xe] 4f14 5d10 6s2 6p5","ea":233,"en":2.2,"ie":899.0,"dens":6.35,"ph":"Solid","melt":575,"boil":610,"x":17,"y":6,"hex":"754f45"},{"n":86,"s":"Rn","nm":"Radon","m":222,"cat":"noble gas","g":18,"p":6,"b":"p","sh":[2,8,18,32,18,8],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6","ecs":"[Xe] 4f14 5d10 6s2 6p6","ea":-68,"en":2.2,"ie":1037,"dens":9.73,"ph":"Gas","melt":202,"boil":211.5,"x":18,"y":6,"hex":"428296"},{"n":87,"s":"Fr","nm":"Francium","m":223,"cat":"alkali metal","g":1,"p":7,"b":"s","sh":[2,8,18,32,18,8,1],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s1","ecs":"[Rn] 7s1","ea":46.89,"en":0.79,"ie":380,"dens":1.87,"ph":"Solid","melt":300,"boil":950,"x":1,"y":7,"hex":"420066"},{"n":88,"s":"Ra","nm":"Radium","m":226,"cat":"alkaline earth metal","g":2,"p":7,"b":"s","sh":[2,8,18,32,18,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2","ecs":"[Rn] 7s2","ea":9.6485,"en":0.9,"ie":509.3,"dens":5.5,"ph":"Solid","melt":1233,"boil":2010,"x":2,"y":7,"hex":"007d00"},{"n":89,"s":"Ac","nm":"Actinium","m":227,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,18,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 6d1","ecs":"[Rn] 6d1 7s2","ea":33.77,"en":1.1,"ie":499,"dens":10,"ph":"Solid","melt":1500,"boil":3500,"x":3,"y":10,"hex":"70abfa"},{"n":90,"s":"Th","nm":"Thorium","m":232.038,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,18,10,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 6d2","ecs":"[Rn] 6d2 7s2","ea":112.72,"en":1.3,"ie":587,"dens":11.724,"ph":"Solid","melt":2023,"boil":5061,"x":4,"y":10,"hex":"00baff"},{"n":91,"s":"Pa","nm":"Protactinium","m":231.036,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,20,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f2 6d1","ecs":"[Rn] 5f2 6d1 7s2","ea":53.03,"en":1.5,"ie":568,"dens":15.37,"ph":"Solid","melt":1841,"boil":4300,"x":5,"y":10,"hex":"00a1ff"},{"n":92,"s":"U","nm":"Uranium","m":238.029,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,21,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f3 6d1","ecs":"[Rn] 5f3 6d1 7s2","ea":50.94,"en":1.38,"ie":597.6,"dens":19.1,"ph":"Solid","melt":1405.3,"boil":4404,"x":6,"y":10,"hex":"008fff"},{"n":93,"s":"Np","nm":"Neptunium","m":237,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,22,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f4 6d1","ecs":"[Rn] 5f4 6d1 7s2","ea":45.85,"en":1.36,"ie":604.5,"dens":20.45,"ph":"Solid","melt":912,"boil":4447,"x":7,"y":10,"hex":"0080ff"},{"n":94,"s":"Pu","nm":"Plutonium","m":244,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,24,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f6","ecs":"[Rn] 5f6 7s2","ea":-48.33,"en":1.28,"ie":584.7,"dens":19.816,"ph":"Solid","melt":912.5,"boil":3505,"x":8,"y":10,"hex":"006bff"},{"n":95,"s":"Am","nm":"Americium","m":243,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,25,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f7","ecs":"[Rn] 5f7 7s2","ea":9.93,"en":1.13,"ie":578,"dens":12,"ph":"Solid","melt":1449,"boil":2880,"x":9,"y":10,"hex":"545cf2"},{"n":96,"s":"Cm","nm":"Curium","m":247,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,25,9,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f7 6d1","ecs":"[Rn] 5f7 6d1 7s2","ea":27.17,"en":1.28,"ie":581,"dens":13.51,"ph":"Solid","melt":1613,"boil":3383,"x":10,"y":10,"hex":"785ce3"},{"n":97,"s":"Bk","nm":"Berkelium","m":247,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,27,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f9","ecs":"[Rn] 5f9 7s2","ea":-165.24,"en":1.3,"ie":601,"dens":14.78,"ph":"Solid","melt":1259,"boil":2900,"x":11,"y":10,"hex":"8a4fe3"},{"n":98,"s":"Cf","nm":"Californium","m":251,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,28,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f10","ecs":"[Rn] 5f10 7s2","ea":-97.31,"en":1.3,"ie":608,"dens":15.1,"ph":"Solid","melt":1173,"boil":1743,"x":12,"y":10,"hex":"a136d4"},{"n":99,"s":"Es","nm":"Einsteinium","m":252,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,29,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f11","ecs":"[Rn] 5f11 7s2","ea":-28.6,"en":1.3,"ie":619,"dens":8.84,"ph":"Solid","melt":1133,"boil":1269,"x":13,"y":10,"hex":"b31fd4"},{"n":100,"s":"Fm","nm":"Fermium","m":257,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,30,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f12","ecs":"[Rn] 5f12 7s2","ea":33.96,"en":1.3,"ie":627,"dens":null,"ph":"Solid","melt":1800,"boil":null,"x":14,"y":10,"hex":"b31fba"},{"n":101,"s":"Md","nm":"Mendelevium","m":258,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,31,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f13","ecs":"[Rn] 5f13 7s2","ea":93.91,"en":1.3,"ie":635,"dens":null,"ph":"Solid","melt":1100,"boil":null,"x":15,"y":10,"hex":"b30da6"},{"n":102,"s":"No","nm":"Nobelium","m":259,"cat":"actinide","g":3,"p":7,"b":"f","sh":[2,8,18,32,32,8,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14","ecs":"[Rn] 5f14 7s2","ea":-223.22,"en":1.3,"ie":642,"dens":null,"ph":"Solid","melt":1100,"boil":null,"x":16,"y":10,"hex":"bd0d87"},{"n":103,"s":"Lr","nm":"Lawrencium","m":266,"cat":"actinide","g":3,"p":7,"b":"d","sh":[2,8,18,32,32,8,3],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 7p1","ecs":"[Rn] 5f14 7s2 7p1","ea":-30.04,"en":1.3,"ie":470,"dens":null,"ph":"Solid","melt":1900,"boil":null,"x":17,"y":10,"hex":"c70066"},{"n":104,"s":"Rf","nm":"Rutherfordium","m":267,"cat":"transition metal","g":4,"p":7,"b":"d","sh":[2,8,18,32,32,10,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d2","ecs":"[Rn] 5f14 6d2 7s2","ea":null,"en":null,"ie":580,"dens":23.2,"ph":"Solid","melt":2400,"boil":5800,"x":4,"y":7,"hex":"cc0059"},{"n":105,"s":"Db","nm":"Dubnium","m":268,"cat":"transition metal","g":5,"p":7,"b":"d","sh":[2,8,18,32,32,11,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d3","ecs":"*[Rn] 5f14 6d3 7s2","ea":null,"en":null,"ie":null,"dens":29.3,"ph":"Solid","melt":null,"boil":null,"x":5,"y":7,"hex":"d1004f"},{"n":106,"s":"Sg","nm":"Seaborgium","m":269,"cat":"transition metal","g":6,"p":7,"b":"d","sh":[2,8,18,32,32,12,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d4","ecs":"*[Rn] 5f14 6d4 7s2","ea":null,"en":null,"ie":null,"dens":35,"ph":"Solid","melt":null,"boil":null,"x":6,"y":7,"hex":"d90045"},{"n":107,"s":"Bh","nm":"Bohrium","m":270,"cat":"transition metal","g":7,"p":7,"b":"d","sh":[2,8,18,32,32,13,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d5","ecs":"*[Rn] 5f14 6d5 7s2","ea":null,"en":null,"ie":null,"dens":37.1,"ph":"Solid","melt":null,"boil":null,"x":7,"y":7,"hex":"e00038"},{"n":108,"s":"Hs","nm":"Hassium","m":269,"cat":"transition metal","g":8,"p":7,"b":"d","sh":[2,8,18,32,32,14,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d6","ecs":"*[Rn] 5f14 6d6 7s2","ea":null,"en":null,"ie":null,"dens":40.7,"ph":"Solid","melt":126,"boil":null,"x":8,"y":7,"hex":"e6002e"},{"n":109,"s":"Mt","nm":"Meitnerium","m":278,"cat":"unknown, probably transition metal","g":9,"p":7,"b":"d","sh":[2,8,18,32,32,15,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d7","ecs":"*[Rn] 5f14 6d7 7s2","ea":null,"en":null,"ie":null,"dens":37.4,"ph":"Solid","melt":null,"boil":null,"x":9,"y":7,"hex":"eb0026"},{"n":110,"s":"Ds","nm":"Darmstadtium","m":281,"cat":"unknown, probably transition metal","g":10,"p":7,"b":"d","sh":[2,8,18,32,32,16,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d8","ecs":"*[Rn] 5f14 6d9 7s1","ea":null,"en":null,"ie":null,"dens":34.8,"ph":"Solid","melt":null,"boil":null,"x":10,"y":7,"hex":null},{"n":111,"s":"Rg","nm":"Roentgenium","m":282,"cat":"unknown, probably transition metal","g":11,"p":7,"b":"d","sh":[2,8,18,32,32,17,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d9","ecs":"*[Rn] 5f14 6d10 7s1","ea":151,"en":null,"ie":null,"dens":28.7,"ph":"Solid","melt":null,"boil":null,"x":11,"y":7,"hex":null},{"n":112,"s":"Cn","nm":"Copernicium","m":285,"cat":"transition metal","g":12,"p":7,"b":"d","sh":[2,8,18,32,32,18,2],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10","ecs":"*[Rn] 5f14 6d10 7s2","ea":null,"en":null,"ie":null,"dens":14.0,"ph":"Liquid","melt":null,"boil":3570,"x":12,"y":7,"hex":null},{"n":113,"s":"Nh","nm":"Nihonium","m":286,"cat":"unknown, probably transition metal","g":13,"p":7,"b":"p","sh":[2,8,18,32,32,18,3],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p1","ecs":"*[Rn] 5f14 6d10 7s2 7p1","ea":66.6,"en":null,"ie":null,"dens":16,"ph":"Solid","melt":700,"boil":1430,"x":13,"y":7,"hex":null},{"n":114,"s":"Fl","nm":"Flerovium","m":289,"cat":"post-transition metal","g":14,"p":7,"b":"p","sh":[2,8,18,32,32,18,4],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p2","ecs":"*[Rn] 5f14 6d10 7s2 7p2","ea":null,"en":null,"ie":null,"dens":14,"ph":"Solid","melt":340,"boil":420,"x":14,"y":7,"hex":null},{"n":115,"s":"Mc","nm":"Moscovium","m":289,"cat":"unknown, probably post-transition metal","g":15,"p":7,"b":"p","sh":[2,8,18,32,32,18,5],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p3","ecs":"*[Rn] 5f14 6d10 7s2 7p3","ea":35.3,"en":null,"ie":null,"dens":13.5,"ph":"Solid","melt":670,"boil":1400,"x":15,"y":7,"hex":null},{"n":116,"s":"Lv","nm":"Livermorium","m":293,"cat":"unknown, probably post-transition metal","g":16,"p":7,"b":"p","sh":[2,8,18,32,32,18,6],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p4","ecs":"*[Rn] 5f14 6d10 7s2 7p4","ea":74.9,"en":null,"ie":null,"dens":12.9,"ph":"Solid","melt":709,"boil":1085,"x":16,"y":7,"hex":null},{"n":117,"s":"Ts","nm":"Tennessine","m":294,"cat":"unknown, probably metalloid","g":17,"p":7,"b":"p","sh":[2,8,18,32,32,18,7],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p5","ecs":"*[Rn] 5f14 6d10 7s2 7p5","ea":165.9,"en":null,"ie":null,"dens":7.17,"ph":"Solid","melt":723,"boil":883,"x":17,"y":7,"hex":null},{"n":118,"s":"Og","nm":"Oganesson","m":294,"cat":"unknown, predicted to be noble gas","g":18,"p":7,"b":"p","sh":[2,8,18,32,32,18,8],"ec":"1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d10 6p6 7s2 5f14 6d10 7p6","ecs":"*[Rn] 5f14 6d10 7s2 7p6","ea":5.40318,"en":null,"ie":null,"dens":4.95,"ph":"Solid","melt":null,"boil":350,"x":18,"y":7,"hex":null}]</script>
+<script>
+const ELEMENTS = JSON.parse(document.getElementById('elementData').textContent);
+const byNum = {}; ELEMENTS.forEach(e=>byNum[e.n]=e);
+
+const SHELL_COLORS = ['#f2a93c','#3ecf6e','#4a8ff0','#e647d8','#3cdde0','#e8e04a','#f26b3c'];
+const SHELL_NAMES = ['K','L','M','N','O','P','Q'];
+
+function catColor(cat){
+  cat = (cat||'').toLowerCase();
+  if(cat.includes('noble gas')) return '#e647d8';
+  if(cat.includes('lanthanide')) return '#b98ef2';
+  if(cat.includes('actinide')) return '#f26b6b';
+  if(cat.includes('alkaline earth')) return '#f2c14c';
+  if(cat.includes('alkali metal')) return '#f2795c';
+  if(cat.includes('post-transition')) return '#6fcf6e';
+  if(cat.includes('transition metal')) return '#4a8ff0';
+  if(cat.includes('metalloid')) return '#3cdde0';
+  if(cat.includes('nonmetal')) return '#57d9a3';
+  return '#8a8a85';
+}
+
+// ---- build periodic table grid ----
+const pt = document.getElementById('ptable');
+ELEMENTS.forEach(e=>{
+  const c = document.createElement('div');
+  c.className='cell';
+  c.id='cell-'+e.n;
+  c.style.background=catColor(e.cat);
+  c.style.gridColumn = e.x;
+  c.style.gridRow = e.y;
+  c.textContent = e.s;
+  c.title = e.nm+' ('+e.n+')';
+  c.onclick = ()=>render(e.n);
+  pt.appendChild(c);
+});
+
+// ---- helpers ----
+function polar(cx,cy,r,angleDeg){
+  const a = angleDeg*Math.PI/180;
+  return [cx + r*Math.sin(a), cy - r*Math.cos(a)];
+}
+
+function shellSVG(shells, size, dotR){
+  const cx=size/2, cy=size/2;
+  const baseR = size*0.078, stepR = size*0.052;
+  let svg = '';
+  // orbit rings
+  shells.forEach((cnt,i)=>{
+    const r = baseR + i*stepR;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#3a3a35" stroke-width="1"/>`;
+  });
+  // electrons
+  shells.forEach((cnt,i)=>{
+    const r = baseR + i*stepR;
+    const color = SHELL_COLORS[i%SHELL_COLORS.length];
+    const step = 360/cnt;
+    for(let k=0;k<cnt;k++){
+      const [x,y] = polar(cx,cy,r,k*step);
+      svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${color}"/>`;
+    }
+  });
+  return {svg, cx, cy, innerR: baseR};
+}
+
+function nucleusSVG(protons, neutrons, cx, cy, R, dotR, capCount){
+  const total = protons+neutrons;
+  const n = Math.min(total, capCount);
+  const pShown = Math.max(1, Math.round(n*protons/total));
+  let colors = [];
+  for(let k=0;k<n;k++) colors.push(k<pShown ? '#e64545' : '#9a9a95');
+  // deterministic shuffle
+  let seed = total*2654435761 % 2147483647;
+  function rnd(){ seed = (seed*48271) % 2147483647; return seed/2147483647; }
+  for(let i=colors.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [colors[i],colors[j]]=[colors[j],colors[i]]; }
+  let svg='';
+  const golden = 137.508*Math.PI/180;
+  for(let k=0;k<n;k++){
+    const r = R*Math.sqrt((k+0.5)/n);
+    const a = k*golden;
+    const x = cx + r*Math.cos(a);
+    const y = cy + r*Math.sin(a);
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${colors[k]}"/>`;
+  }
+  return svg;
+}
+
+function fmtConfig(ec){
+  if(!ec) return '—';
+  return ec.split(' ').map(part=>{
+    const m = part.match(/^(\d+)([spdf])(\d+)$/);
+    if(!m) return part;
+    const sup = m[3].split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join('');
+    return m[1]+m[2]+sup;
+  }).join(' ');
+}
+
+function orbitalBoxes(ec){
+  if(!ec) return '';
+  const parts = ec.split(' ').map(p=>{
+    const m = p.match(/^(\d+)([spdf])(\d+)$/);
+    return m ? {n:m[1],l:m[2],e:+m[3]} : null;
+  }).filter(Boolean);
+  const cap = {s:2,p:6,d:10,f:14};
+  const orbCount = {s:1,p:3,d:5,f:7};
+  let html='';
+  parts.forEach(p=>{
+    const boxes = orbCount[p.l];
+    let e = p.e;
+    let arrows = new Array(boxes).fill('');
+    // fill singly first (Hund), then pair
+    for(let pass=0; pass<2 && e>0; pass++){
+      for(let b=0;b<boxes && e>0;b++){
+        if(pass===0 && arrows[b]==='' ){ arrows[b]='↑'; e--; }
+        else if(pass===1 && arrows[b]==='↑'){ arrows[b]='↑↓'; e--; }
+      }
+    }
+    html += `<div class="orb-group"><div class="orb-boxes">`;
+    arrows.forEach(a=> html += `<div class="box">${a}</div>`);
+    html += `</div><div class="orb-label">${p.n}${p.l}</div></div>`;
+  });
+  return html;
+}
+
+function configExplain(ec){
+  if(!ec) return '';
+  const parts = ec.split(' ');
+  const names = {s:'s',p:'p',d:'d',f:'f'};
+  let lines=[];
+  const cap = {s:2,p:6,d:10,f:14};
+  parts.forEach(p=>{
+    const m = p.match(/^(\d+)([spdf])(\d+)$/);
+    if(!m) return;
+    const [,n,l,e] = m;
+    const full = cap[l];
+    if(+e===full) lines.push(`The ${n}${l} orbital${full>2?'s are':' is'} completely filled with ${e} electron${e>1?'s':''}.`);
+    else lines.push(`The ${n}${l} orbital has ${e} electron${e>1?'s':''}.`);
+  });
+  return lines.join('<br>');
+}
+
+const ADJ = {'diatomic nonmetal':'reactive nonmetal','polyatomic nonmetal':'nonmetal','noble gas':'largely inert noble gas'};
+
+function render(num){
+  const e = byNum[num];
+  if(!e) return;
+  document.querySelectorAll('.cell.active').forEach(c=>c.classList.remove('active'));
+  const cell = document.getElementById('cell-'+num); if(cell) cell.classList.add('active');
+
+  const shells = e.sh;
+  const outer = shells[shells.length-1];
+  const outerName = SHELL_NAMES[shells.length-1] || ('n'+shells.length);
+  const {svg: mainSVG} = shellSVG(shells, 800, 9);
+  const nucMain = nucleusSVG(e.n, Math.max(0, Math.round((e.m||e.n*2)-e.n)), 400, 400, 30, 6.5, 40);
+
+  const {svg: smallSVG} = shellSVG(shells, 260, 5.5);
+  const nucSmall = nucleusSVG(e.n, Math.max(0, Math.round((e.m||e.n*2)-e.n)), 130, 130, 10, 3.2, 20);
+
+  let legend = shells.map((cnt,i)=>`
+    <div class="item"><span class="dotc" style="background:${SHELL_COLORS[i%7]}"></span>
+    <div class="name">${SHELL_NAMES[i]||'n'+(i+1)} SHELL (n=${i+1})</div><div class="sp">${cnt} electrons</div></div>`).join('');
+
+  let distNums = shells.map((c,i)=>`<span style="color:${SHELL_COLORS[i%7]}">${c}</span>`).join('<span class="sep">–</span>');
+  let distLabels = shells.map((c,i)=>`<span style="color:${SHELL_COLORS[i%7]}">${SHELL_NAMES[i]||'n'+(i+1)} SHELL</span>`).join('');
+
+  let bmsList = shells.map((c,i)=>`<div><span class="dotc" style="background:${SHELL_COLORS[i%7]}"></span>${SHELL_NAMES[i]||'n'+(i+1)} shell (n = ${i+1}): ${c} electrons</div>`).join('');
+
+  const neutrons = Math.max(0, Math.round((e.m||e.n*2)-e.n));
+  const ieEv = e.ie ? (e.ie/96.485).toFixed(2)+' eV' : '—';
+  const eaEv = (e.ea!==null && e.ea!==undefined) ? (e.ea/96.485).toFixed(2)+' eV' : 'N/A';
+  const enVal = (e.en!==null && e.en!==undefined) ? e.en+' (Pauling)' : 'N/A';
+  const dens = e.dens ? e.dens+' g/cm³' : 'N/A';
+
+  const catLabel = e.cat ? e.cat.replace(/^unknown, /,'').replace(/^predicted to be /,'').replace(/^probably /,'') : '—';
+
+  document.getElementById('sheet').innerHTML = `
+    <div class="header">
+      <h1>${e.nm.toUpperCase()} (${e.s})</h1>
+      <div class="sub"><span class="dot"></span>BOHR MODEL OF THE ATOM<span class="dot"></span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Basic Information</h2>
+      <svg width="90" height="60" viewBox="0 0 90 60" style="display:block;margin:0 auto 14px auto;">
+        <ellipse cx="45" cy="30" rx="40" ry="14" fill="none" stroke="#e8e8e0" stroke-width="1.2"/>
+        <ellipse cx="45" cy="30" rx="40" ry="14" fill="none" stroke="#e8e8e0" stroke-width="1.2" transform="rotate(60 45 30)"/>
+        <ellipse cx="45" cy="30" rx="40" ry="14" fill="none" stroke="#e8e8e0" stroke-width="1.2" transform="rotate(120 45 30)"/>
+        <circle cx="45" cy="30" r="4" fill="#f5f5f0"/>
+      </svg>
+      <div class="row"><span class="label">Atomic Number</span><span class="val">${e.n}</span></div>
+      <div class="row"><span class="label">Protons</span><span class="val">${e.n}</span></div>
+      <div class="row"><span class="label">Electrons</span><span class="val">${e.n}</span></div>
+      <div class="row"><span class="label">Neutrons</span><span class="val">${neutrons}</span></div>
+      <div class="row"><span class="label">Atomic Mass</span><span class="val gold">${e.m ? e.m+' u' : 'N/A'}</span></div>
+      <div class="divider"></div>
+      <div class="row"><span class="label">Symbol</span><span class="val">${e.s}</span></div>
+      <div class="row"><span class="label">Group</span><span class="val">${e.g||'—'}</span></div>
+      <div class="row"><span class="label">Period</span><span class="val">${e.p}</span></div>
+      <div class="row"><span class="label">Block</span><span class="val">${e.b||'—'}</span></div>
+      <div class="row"><span class="label">Category</span><span class="val" style="text-transform:capitalize;">${catLabel}</span></div>
+    </div>
+
+    <div class="panel diagram-col">
+      <svg width="100%" height="480" viewBox="0 0 800 800">
+        ${mainSVG}
+        ${nucMain}
+      </svg>
+      <div class="legend">${legend}</div>
+    </div>
+
+    <div class="panel" style="display:flex;flex-direction:column;justify-content:center;">
+      <h2>Valence Electrons</h2>
+      <div class="valence-num">${outer}</div>
+      <div class="valence-line"></div>
+      <div class="valence-txt">${e.nm} has ${outer} electron${outer!==1?'s':''} in its outermost shell (${outerName} shell).</div>
+    </div>
+
+    <div class="panel nucleus-col">
+      <h2>Nucleus</h2>
+      <svg width="110" height="90" viewBox="0 0 110 90">
+        ${nucleusSVG(e.n, neutrons, 55, 45, 26, 6, 13)}
+      </svg>
+      <div class="nucleus-stat"><b>${e.n}</b> PROTONS (+)</div>
+      <div class="nucleus-stat n"><b>${neutrons}</b> NEUTRONS (0)</div>
+      <div class="nucleus-note">Located at the center of the atom</div>
+    </div>
+
+    <div class="panel">
+      <h2>Electron Distribution</h2>
+      <div class="dist-nums">${distNums}</div>
+      <div class="dist-labels">${distLabels}</div>
+      <div class="dist-total">Total Electrons: ${e.n}</div>
+    </div>
+
+    <div class="panel">
+      <h2>Electron Configuration</h2>
+      <div class="orbitals">${orbitalBoxes(e.ec)}</div>
+      <div class="config-line">${fmtConfig(e.ec)}</div>
+      <div class="config-txt">${configExplain(e.ec)}</div>
+    </div>
+
+    <div class="panel">
+      <h2>Quantum Information</h2>
+      <div class="q-line"><b>Principal Quantum Number (n):</b> ${shells.map((_,i)=>i+1).join(', ')}</div>
+      <div class="q-line"><b>Azimuthal Quantum Number (ℓ):</b> 0 … ${shells.length-1}</div>
+      <div class="q-line"><b>Magnetic Quantum Number (mℓ):</b></div>
+      ${Array.from({length:Math.min(shells.length,4)}).map((_,l)=>{
+        const vals=[]; for(let m=-l;m<=l;m++) vals.push(m>0?'+'+m:m);
+        return `<div class="q-sub">ℓ = ${l}: mℓ = ${vals.join(', ')}</div>`;
+      }).join('')}
+      <div class="q-line" style="margin-top:10px;"><b>Spin Quantum Number (mₛ):</b></div>
+      <div class="q-sub">+1/2 and −1/2</div>
+      <div class="divider"></div>
+      <div class="q-line"><b>Ground State Configuration:</b></div>
+      <div class="q-sub" style="color:var(--gold);">${fmtConfig(e.ec)}</div>
+      <div class="q-line" style="margin-top:8px;">${e.nm} is a ${catLabel} with ${outer} electron${outer!==1?'s':''} in its outermost shell.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Atomic Data</h2>
+      <div class="ad-row"><div class="ad-icon">⚡</div><div class="ad-text"><div class="l1">1st Ionization Energy</div><div class="l2">${ieEv}</div></div></div>
+      <div class="ad-row"><div class="ad-icon">↓</div><div class="ad-text"><div class="l1">Electron Affinity</div><div class="l2">${eaEv}</div></div></div>
+      <div class="ad-row"><div class="ad-icon">⬡</div><div class="ad-text"><div class="l1">Electronegativity</div><div class="l2">${enVal}</div></div></div>
+      <div class="ad-row"><div class="ad-icon">◎</div><div class="ad-text"><div class="l1">Density</div><div class="l2">${dens}</div></div></div>
+      <div class="ad-row"><div class="ad-icon">☴</div><div class="ad-text"><div class="l1">Phase (STP)</div><div class="l2">${e.ph||'N/A'}</div></div></div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="panel bms-flex">
+        <svg width="220" height="220" viewBox="0 0 260 260">
+          ${smallSVG}
+          ${nucSmall}
+        </svg>
+        <div style="flex:1;">
+          <h2 style="text-align:left;">Bohr Model Summary</h2>
+          <div style="font-size:12.5px;color:var(--gray);margin-bottom:10px;">${e.nm} (${e.s}) has ${e.n} electrons arranged in ${shells.length} shell${shells.length>1?'s':''}:</div>
+          <div class="bms-list">${bmsList}</div>
+          <div class="bms-note">Electron distribution: ${shells.join(' – ')}<br>Data source: standard electron-shell (Bohr) model, principal quantum number grouping.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 style="text-align:left;">Spectral Lines</h2>
+        <div class="spectral-desc">${e.nm} shows characteristic emission lines in its spectrum.<br>Visible Spectrum (illustrative):</div>
+        <svg width="100%" height="90" viewBox="0 0 500 90">
+          <line x1="0" y1="20" x2="500" y2="20" stroke="#3a3a35" stroke-width="1"/>
+          ${[30,95,160,240,300,370,450].map((x,i)=>{
+            const cols=['#e647d8','#4a8ff0','#3ecf6e','#e8e04a','#f2a93c','#f26b3c','#e64545'];
+            const labs=['400nm','450nm','500nm','550nm','600nm','650nm','700nm'];
+            return `<line x1="${x}" y1="10" x2="${x}" y2="60" stroke="${cols[i]}" stroke-width="2.5"/>
+                    <text x="${x}" y="80" fill="#9a9a95" font-size="10" text-anchor="middle">${labs[i]}</text>`;
+          }).join('')}
+        </svg>
+      </div>
+    </div>
+  `;
+}
+
+// search
+document.getElementById('search').addEventListener('input', function(){
+  const q = this.value.trim().toLowerCase();
+  if(!q) return;
+  const found = ELEMENTS.find(e=>e.s.toLowerCase()===q) || ELEMENTS.find(e=>e.nm.toLowerCase().startsWith(q));
+  if(found){ render(found.n); }
+});
+document.getElementById('search').addEventListener('keydown', function(ev){
+  if(ev.key==='Enter'){
+    const q=this.value.trim().toLowerCase();
+    const found = ELEMENTS.find(e=>e.s.toLowerCase()===q) || ELEMENTS.find(e=>e.nm.toLowerCase().startsWith(q));
+    if(found) render(found.n);
+  }
+});
+
+render(22); // default: Titanium
+</script>
+</body>
+</html>
